@@ -187,7 +187,7 @@ pub fn links(html: &str, base: &Url, max: usize) -> Vec<Link> {
         let href = attribute(&html[i..end], "href");
         i = end + 1;
         let close = lower[i..].find("</a").map_or(html.len(), |c| i + c);
-        let text = self::text(&html[i..close.min(i + 2000)]);
+        let text = self::text(&html[i..floor(html, close.min(i + 2000))]);
         if let Some(url) = href.and_then(|h| base.join(&h).ok())
             && matches!(url.scheme(), "https" | "http")
         {
@@ -195,6 +195,16 @@ pub fn links(html: &str, base: &Url, max: usize) -> Vec<Link> {
         }
     }
     out
+}
+
+/// The largest char boundary of `s` at or before byte `i`: where to cut a string at
+/// about `i` bytes without splitting a character.
+pub fn floor(s: &str, mut i: usize) -> usize {
+    i = i.min(s.len());
+    while !s.is_char_boundary(i) {
+        i -= 1;
+    }
+    i
 }
 
 /// Lower case without the accents of French, to compare words.
@@ -257,5 +267,16 @@ mod tests {
         assert_eq!(lang(h).as_deref(), Some("fr-fr"));
         assert_eq!(lang("<html><body>"), None);
         assert_eq!(fold("Mentions LÉGALES à Évry"), "mentions legales a evry");
+    }
+
+    #[test]
+    fn long_link_text_cut_between_characters() {
+        // philips-hue.com, boutique.so: the 2000-byte cut fell inside an 'é'
+        let base = Url::parse("https://shop.fr/").unwrap();
+        let h = format!("<a href=/x>a{}</a>", "é".repeat(1500));
+        let l = links(&h, &base, 1);
+        assert_eq!(l[0].text.chars().count(), 1000);
+        assert_eq!(floor("aé", 2), 1);
+        assert_eq!(floor("aé", 9), 3);
     }
 }
