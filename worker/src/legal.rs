@@ -32,7 +32,7 @@ use tracing::debug;
 use crate::analysis::{Analyzer, BoxFuture, Signal};
 use crate::company::{Company, Directory, Lookup};
 use crate::fetch::{Fetcher, shop_evidence};
-use crate::html::{self, Link, fold};
+use crate::html::{self, Link, floor, fold};
 use crate::vies::{Vat, Vies};
 use crate::{domain, page, rdap, siret};
 
@@ -90,14 +90,6 @@ const KEYWORDS: &[&str] = &[
     "dic",
     "nip",
 ];
-
-fn floor(s: &str, mut i: usize) -> usize {
-    i = i.min(s.len());
-    while !s.is_char_boundary(i) {
-        i -= 1;
-    }
-    i
-}
 
 fn is_sep(c: char) -> bool {
     matches!(c, ' ' | '\u{a0}' | '\u{202f}' | '.' | '-' | '/')
