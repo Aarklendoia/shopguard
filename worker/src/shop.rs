@@ -164,17 +164,30 @@ pub fn prices(text: &str) -> Vec<(usize, f64)> {
 
 /// A price shown, from its first to its last mention: the same price said again for
 /// screen readers ("€109,53 Le prix initial était : €109,53", WooCommerce) is one.
+/// Only when the words between say it is a price: two products side by side at the
+/// same price stay two.
 struct Shown {
     first: usize,
     last: usize,
     value: f64,
 }
 
-fn shown(prices: &[(usize, f64)]) -> Vec<Shown> {
+/// "Price" in the languages of the screen reader texts of WooCommerce and its themes.
+const PRICE_WORDS: [&str; 7] = [
+    "prix", "price", "preis", "precio", "prezzo", "prijs", "preco",
+];
+
+fn shown(text: &str, prices: &[(usize, f64)]) -> Vec<Shown> {
+    let said_again = |from: usize, to: usize| {
+        let between = html::fold(&text[from..to]);
+        PRICE_WORDS.iter().any(|w| between.contains(w))
+    };
     let mut out: Vec<Shown> = Vec::with_capacity(prices.len());
     for &(at, value) in prices {
         match out.last_mut() {
-            Some(s) if s.value == value && at - s.last <= PAIR_GAP => s.last = at,
+            Some(s) if s.value == value && at - s.last <= PAIR_GAP && said_again(s.last, at) => {
+                s.last = at
+            }
             _ => out.push(Shown {
                 first: at,
                 last: at,
@@ -205,7 +218,7 @@ fn discounts(prices: &[Shown]) -> Vec<f64> {
 /// Discounts of the page when most products shown are discounted (sorted), and how many
 /// prices it shows.
 fn sale_everywhere(text: &str) -> Option<(Vec<f64>, usize)> {
-    let all = shown(&prices(text));
+    let all = shown(text, &prices(text));
     let mut d = discounts(&all);
     if d.len() < DISCOUNT_MIN_PAIRS
         || (2 * d.len()) as f64 / (all.len() as f64) < DISCOUNT_MIN_SHARE
@@ -709,5 +722,22 @@ mod tests {
             ("Montre H", "60,00", "24,00"),
         ]);
         assert!(deep_discount(&t).is_none());
+    }
+
+    #[test]
+    fn same_price_side_by_side_is_two_products() {
+        // the sale price of one product is the crossed-out price of the next: no
+        // screen reader text between them, they are not one price said again
+        let mut t = String::new();
+        for _ in 0..4 {
+            t.push_str("Bol €20,00 €10,00 Tasse €10,00 €5,00 ");
+        }
+        let all = shown(&t, &prices(&t));
+        assert_eq!(all.len(), 16);
+        assert_eq!(discounts(&all), [0.5; 8]);
+        assert_eq!(
+            deep_discount(&t).as_deref(),
+            Some("8 of 8 products shown are discounted, all by 50–50 % (median 50 %)")
+        );
     }
 }
