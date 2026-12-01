@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/Aarklendoia/shopguard/compare/worker-v0.10.0...worker-v0.11.0) (2026-12-01)
+
+
+### Features
+
+* **worker:** a price said again is one only next to the word "price" ([#87](https://github.com/Aarklendoia/shopguard/issues/87)) ([459720a](https://github.com/Aarklendoia/shopguard/commit/459720af183ceaf3824ab93d341346274d8c8aa8))
+
+
+### Bug Fixes
+
+* **worker:** bump psl from 2.1.253 to 2.1.262 in /worker in the rust group across 1 directory ([#84](https://github.com/Aarklendoia/shopguard/issues/84)) ([74ffbab](https://github.com/Aarklendoia/shopguard/commit/74ffbab488f73631bb45f966d2c637a0b31218d4))
+* **worker:** bump psl in /worker in the rust group across 1 directory ([74ffbab](https://github.com/Aarklendoia/shopguard/commit/74ffbab488f73631bb45f966d2c637a0b31218d4))
+* **worker:** link text cut at 2000 bytes no longer splits a character ([#86](https://github.com/Aarklendoia/shopguard/issues/86)) ([90985f4](https://github.com/Aarklendoia/shopguard/commit/90985f4cb4108d8d72f87bb49c2c7cd7044bfb5e))
+
 ## [0.10.0](https://github.com/Aarklendoia/shopguard/compare/worker-v0.9.0...worker-v0.10.0) (2026-12-01)
 
 
