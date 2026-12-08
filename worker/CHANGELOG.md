@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.1...worker-v0.11.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **worker:** bump hickory-resolver to 0.26.4 and psl to 2.1.274 ([#93](https://github.com/Aarklendoia/shopguard/issues/93)) ([8af7cb7](https://github.com/Aarklendoia/shopguard/commit/8af7cb79efa2acc7b287714f4b0b2e112dc1cc65))
+
 ## [0.11.1](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.0...worker-v0.11.1) (2026-12-08)
 
 
