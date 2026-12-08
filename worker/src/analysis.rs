@@ -52,7 +52,21 @@ impl Verdict {
             checked_at,
         }
     }
+
+    /// True when an analyzer could not answer for a passing reason (a registry that
+    /// rate-limits, a timeout): the verdict is then checked again sooner.
+    pub fn incomplete(&self) -> bool {
+        self.signals.iter().any(|s| {
+            RETRY_SIGNALS.contains(&s.name.as_str())
+                // how a rate limit was reported up to 0.11.2
+                || (s.name == "rdap_unavailable" && s.detail.contains("rate-limits"))
+        })
+    }
 }
+
+/// Signals of a failure that may not happen again: the registry rate-limited the worker,
+/// or did not answer.
+const RETRY_SIGNALS: &[&str] = &["rdap_rate_limited", "rdap_error"];
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -191,6 +205,33 @@ mod tests {
             weight,
             detail: String::new(),
         }
+    }
+
+    #[test]
+    fn passing_failures_make_a_verdict_incomplete() {
+        let named = |name: &str, detail: &str| Signal {
+            source: "rdap".into(),
+            name: name.into(),
+            weight: 0,
+            detail: detail.into(),
+        };
+        let incomplete = |s: Signal| Verdict::new("a.shop".into(), vec![sig(10), s]).incomplete();
+        assert!(incomplete(named("rdap_rate_limited", "")));
+        assert!(incomplete(named(
+            "rdap_error",
+            "registry lookup failed: timeout"
+        )));
+        // as stored by 0.11.2 and earlier
+        assert!(incomplete(named(
+            "rdap_unavailable",
+            "rdap.gmoregistry.net rate-limits requests, try later"
+        )));
+        // no RDAP for the TLD: asking again changes nothing
+        assert!(!incomplete(named(
+            "rdap_unavailable",
+            "no RDAP service for .de"
+        )));
+        assert!(!Verdict::new("a.fr".into(), vec![sig(10)]).incomplete());
     }
 
     #[test]
