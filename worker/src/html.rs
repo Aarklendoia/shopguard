@@ -207,16 +207,18 @@ pub fn floor(s: &str, mut i: usize) -> usize {
     i
 }
 
-/// Lower case without the accents of French, to compare words.
+/// Lower case without the accents of French, German, Spanish, Italian and Portuguese, to
+/// compare words.
 pub fn fold(s: &str) -> String {
     s.chars()
         .map(|c| match c {
-            'à' | 'â' | 'ä' | 'À' | 'Â' | 'Ä' => 'a',
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'À' | 'Á' | 'Â' | 'Ã' | 'Ä' => 'a',
             'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' => 'e',
-            'î' | 'ï' | 'Î' => 'i',
-            'ô' | 'ö' | 'Ô' | 'Ö' => 'o',
-            'ù' | 'û' | 'ü' | 'Û' | 'Ü' => 'u',
+            'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Î' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'Ó' | 'Ô' | 'Ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Û' | 'Ü' => 'u',
             'ç' | 'Ç' => 'c',
+            'ñ' | 'Ñ' => 'n',
             c => c.to_ascii_lowercase(),
         })
         .collect()
