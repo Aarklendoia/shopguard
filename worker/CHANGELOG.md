@@ -6,7 +6,6 @@
 ### Bug Fixes
 
 * **worker:** bump serde_json and pin-project-lite (audit) ([#91](https://github.com/Aarklendoia/shopguard/issues/91)) ([b8fb9ca](https://github.com/Aarklendoia/shopguard/commit/b8fb9cafba1fc39ca9b69e07e55a1895d1c9d83b))
-* **worker:** bump serde_json to 1.0.157 and pin-project-lite to 0.2.19 ([b8fb9ca](https://github.com/Aarklendoia/shopguard/commit/b8fb9cafba1fc39ca9b69e07e55a1895d1c9d83b))
 
 ## [0.11.0](https://github.com/Aarklendoia/shopguard/compare/worker-v0.10.0...worker-v0.11.0) (2026-12-01)
 
