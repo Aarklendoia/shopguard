@@ -1,6 +1,6 @@
 [package]
 name = "shopguard-worker"
-version = "0.11.2"
+version = "0.11.3"
 edition = "2024"
 rust-version = "1.88"
 description = "Scores domains seen by an OPNsense resolver and flags fake online shops"

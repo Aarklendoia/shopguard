@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.3](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.2...worker-v0.11.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **worker:** registry age looked up again after a rate limit ([#96](https://github.com/Aarklendoia/shopguard/issues/96)) ([c2e337d](https://github.com/Aarklendoia/shopguard/commit/c2e337ddade74aa4a6903a8c1b88ace187dd0f0a)), closes [#95](https://github.com/Aarklendoia/shopguard/issues/95)
+
 ## [0.11.2](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.1...worker-v0.11.2) (2026-12-08)
 
 
