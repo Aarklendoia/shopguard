@@ -270,12 +270,13 @@ fn signals(lookup: &Lookup, via: Via, today: u64) -> Vec<Signal> {
     out
 }
 
-/// Seconds of a `Retry-After` header (the HTTP-date form is rare for RDAP: default).
-fn retry_after(resp: &reqwest::Response) -> Duration {
-    resp.headers()
-        .get(header::RETRY_AFTER)
-        .and_then(|v| v.to_str().ok())
+/// How long to leave a server alone, from its `Retry-After` header (the HTTP-date form is
+/// rare for RDAP: default). `0` gives the default too: `.shop`'s registry answers every
+/// 429 with it, and taking it literally meant asking again at once, with no pause.
+fn retry_after(value: Option<&str>) -> Duration {
+    value
         .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|&s| s > 0)
         .map(Duration::from_secs)
         .unwrap_or(DEFAULT_BACKOFF)
         .min(MAX_BACKOFF)
@@ -380,7 +381,11 @@ impl Rdap {
             if resp.status() != StatusCode::TOO_MANY_REQUESTS {
                 break resp;
             }
-            let wait = retry_after(&resp);
+            let wait = retry_after(
+                resp.headers()
+                    .get(header::RETRY_AFTER)
+                    .and_then(|v| v.to_str().ok()),
+            );
             if waited || wait > MAX_WAIT {
                 state.backoff.insert(host.clone(), Instant::now() + wait);
                 return Err(Failure::RateLimited(host));
@@ -485,7 +490,7 @@ impl Analyzer for Rdap {
                     format!("no RDAP service for .{tld}"),
                 )],
                 Err(Failure::RateLimited(host)) => vec![signal(
-                    "rdap_unavailable",
+                    "rdap_rate_limited",
                     0,
                     format!("{host} rate-limits requests, try later"),
                 )],
@@ -543,6 +548,19 @@ mod tests {
                 .as_str(),
             "https://rdap.verisign.com/com/v1/domain/shop.com"
         );
+    }
+
+    #[test]
+    fn retry_after_never_means_at_once() {
+        assert_eq!(retry_after(Some("12")), Duration::from_secs(12));
+        // .shop's registry: 429 with "Retry-After: 0"
+        assert_eq!(retry_after(Some("0")), DEFAULT_BACKOFF);
+        assert_eq!(retry_after(None), DEFAULT_BACKOFF);
+        assert_eq!(
+            retry_after(Some("Wed, 21 Oct 2026 07:28:00 GMT")),
+            DEFAULT_BACKOFF
+        );
+        assert_eq!(retry_after(Some("86400")), MAX_BACKOFF);
     }
 
     #[test]

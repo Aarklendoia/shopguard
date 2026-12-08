@@ -34,12 +34,16 @@ pub const DEFAULT_CAP: usize = 100_000;
 const SUSPICIOUS: u8 = 50;
 const TTL_SUSPICIOUS: u64 = 24 * 3600;
 const TTL_OTHER: u64 = 7 * 24 * 3600;
+/// A verdict missing a signal for a passing reason (see [`Verdict::incomplete`]).
+const TTL_INCOMPLETE: u64 = 6 * 3600;
 /// Share of `cap` evicted at once when full, so eviction does not run on every insert.
 const EVICT_DIVISOR: usize = 100;
 
 /// How long a verdict stays valid.
-pub fn ttl(score: u8) -> u64 {
-    if score >= SUSPICIOUS {
+pub fn ttl(v: &Verdict) -> u64 {
+    if v.incomplete() {
+        TTL_INCOMPLETE
+    } else if v.score >= SUSPICIOUS {
         TTL_SUSPICIOUS
     } else {
         TTL_OTHER
@@ -366,7 +370,7 @@ impl Store {
             .filter_map(|e| match &e.verdict {
                 None => Some((0, e.domain.clone())),
                 Some(v) => {
-                    let expires = v.checked_at.saturating_add(ttl(v.score));
+                    let expires = v.checked_at.saturating_add(ttl(v));
                     (expires <= now).then(|| (expires, e.domain.clone()))
                 }
             })
@@ -572,6 +576,26 @@ mod tests {
         s.release("old.fr").await;
         assert_eq!(s.due(now, 1).await, vec!["old.fr"]);
         assert!(s.due(now, 0).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn incomplete_verdicts_are_checked_again_sooner() {
+        let s = Store::memory(10);
+        let now = 10 * TTL_OTHER;
+        let mut v = verdict("limited.shop", 10, now - TTL_INCOMPLETE);
+        v.signals.push(Signal {
+            source: "rdap".into(),
+            name: "rdap_rate_limited".into(),
+            weight: 0,
+            detail: String::new(),
+        });
+        s.mark_seen("limited.shop").await;
+        s.insert(v).await;
+        s.mark_seen("complete.shop").await;
+        s.insert(verdict("complete.shop", 10, now - TTL_INCOMPLETE))
+            .await;
+
+        assert_eq!(s.due(now, 10).await, vec!["limited.shop"]);
     }
 
     #[tokio::test]
