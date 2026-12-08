@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.3...worker-v0.12.0) (2026-12-08)
+
+
+### Features
+
+* **worker:** navigation links in mixed languages ([#98](https://github.com/Aarklendoia/shopguard/issues/98)) ([9d374da](https://github.com/Aarklendoia/shopguard/commit/9d374da921f062b503409a76958fdbdb7d5f0657))
+
 ## [0.11.3](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.2...worker-v0.11.3) (2026-12-08)
 
 
