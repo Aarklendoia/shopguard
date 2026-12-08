@@ -22,7 +22,13 @@
 //! - **German mobile phone only**: German fake shops outside the kit (firewood, tyres,
 //!   containers, heating) give a German mobile number as their only phone, even for a
 //!   "GmbH": 5 of 12 in November 2026, none of 29 real German shops (they show a
-//!   landline or a service number, or no phone at all).
+//!   landline or a service number, or no phone at all);
+//! - **menu in mixed languages**: navigation links of two languages, English aside
+//!   ("Hogar", a machine translation of "Home", next to "Accueil"; "Über Uns" among
+//!   French links): eclairageoutillage.com and the biohy.* sites, 2 of the 95 fakes of
+//!   the corpus still online in December 2026, and no real shop among 239 (the corpus,
+//!   the shops seen on a home network, Belgian and Swiss shops in several languages,
+//!   tomarcreation.com and its legitimately mixed Slovak, French and English menu).
 
 use std::sync::Arc;
 
@@ -83,6 +89,111 @@ const SHOPIFY_FILES: &str = "cdn.shopify.com/s/files/1/";
 const MOBILE_ONLY_WEIGHT: i32 = 15;
 /// Digits of a German number in national form (with its leading 0).
 const PHONE_DIGITS: std::ops::RangeInclusive<usize> = 9..=13;
+
+/// Link labels of shop navigation, folded (see [`html::fold`]), each used by one language
+/// only. English is left out on purpose: real French or German shops often keep "Home"
+/// or "Shop" in English. So are words shared by several languages ("Kontakt",
+/// "Contacto", "Boutique") and "Impressum", which French-speaking Swiss shops use too.
+const MENU_WORDS: &[(&str, &[&str])] = &[
+    (
+        "fr",
+        &[
+            "accueil",
+            "panier",
+            "mon compte",
+            "se connecter",
+            "connexion",
+            "tous les produits",
+            "nous contacter",
+            "contactez-nous",
+            "a propos",
+            "qui sommes-nous",
+            "nouveautes",
+            "livraison",
+            "mentions legales",
+        ],
+    ),
+    (
+        "es",
+        &[
+            "inicio",
+            "hogar",
+            "carrito",
+            "mi cuenta",
+            "iniciar sesion",
+            "todos los productos",
+            "contactenos",
+            "tienda",
+            "novedades",
+            "ofertas",
+            "sobre nosotros",
+            "envio",
+            "envios",
+        ],
+    ),
+    (
+        "de",
+        &[
+            "startseite",
+            "warenkorb",
+            "mein konto",
+            "anmelden",
+            "alle produkte",
+            "uber uns",
+            "neuheiten",
+            "versand",
+            "angebote",
+        ],
+    ),
+    (
+        "it",
+        &[
+            "carrello",
+            "il mio account",
+            "accedi",
+            "tutti i prodotti",
+            "contattaci",
+            "chi siamo",
+            "negozio",
+            "novita",
+            "spedizione",
+            "spedizioni",
+            "offerte",
+        ],
+    ),
+    (
+        "nl",
+        &[
+            "winkelwagen",
+            "winkelmand",
+            "mijn account",
+            "inloggen",
+            "alle producten",
+            "over ons",
+            "winkel",
+            "verzending",
+            "aanbiedingen",
+        ],
+    ),
+    (
+        "pt",
+        &[
+            "carrinho",
+            "minha conta",
+            "todos os produtos",
+            "fale conosco",
+            "sobre nos",
+            "loja",
+            "frete",
+            "novidades",
+        ],
+    ),
+];
+/// Links read on a home page, at most.
+const MENU_MAX_LINKS: usize = 2000;
+/// Labels quoted per language in the signal's detail.
+const MENU_QUOTED: usize = 3;
+const MIXED_MENU_WEIGHT: i32 = 20;
 
 /// Kit phrases found in `text` (any case).
 pub fn kit_phrases(text: &str) -> Vec<&'static str> {
@@ -396,6 +507,46 @@ pub fn mobile_only(text: &str) -> Option<String> {
         .map(|p| p.shown)
 }
 
+/// Language of a link label, when it is a navigation word of [`MENU_WORDS`]. A count after
+/// the label is ignored: "Panier 0", "Panier: 0", "Panier (0)".
+fn menu_language(label: &str) -> Option<&'static str> {
+    let folded = html::fold(label);
+    let word = folded
+        .trim_end_matches(|c: char| c.is_ascii_digit() || c.is_whitespace() || "():".contains(c))
+        .trim();
+    MENU_WORDS
+        .iter()
+        .find(|(_, words)| words.contains(&word))
+        .map(|(lang, _)| *lang)
+}
+
+/// Navigation links of `html` in two languages or more, as a machine-translated kit shows
+/// them ("Hogar" next to "Accueil"): "es: Hogar; fr: Accueil, Panier 0".
+pub fn mixed_menu(html: &str) -> Option<String> {
+    let base = reqwest::Url::parse("https://home.invalid/").expect("static URL");
+    let mut found: Vec<(&str, Vec<String>)> = Vec::new();
+    for link in html::links(html, &base, MENU_MAX_LINKS) {
+        let Some(lang) = menu_language(&link.text) else {
+            continue;
+        };
+        match found.iter_mut().find(|(l, _)| *l == lang) {
+            Some((_, labels)) => {
+                if labels.len() < MENU_QUOTED && !labels.contains(&link.text) {
+                    labels.push(link.text);
+                }
+            }
+            None => found.push((lang, vec![link.text])),
+        }
+    }
+    (found.len() >= 2).then(|| {
+        found
+            .iter()
+            .map(|(lang, labels)| format!("{lang}: {}", labels.join(", ")))
+            .collect::<Vec<_>>()
+            .join("; ")
+    })
+}
+
 fn signal(name: &str, weight: i32, detail: String) -> Signal {
     Signal {
         source: SOURCE.into(),
@@ -440,6 +591,15 @@ pub fn signals(html: &str, text: &str) -> Vec<Signal> {
             "phone_mobile_only",
             MOBILE_ONLY_WEIGHT,
             format!("the only phone number on the home page, {p}, is a German mobile number"),
+        ));
+    }
+    if let Some(m) = mixed_menu(html) {
+        out.push(signal(
+            "menu_mixed_languages",
+            MIXED_MENU_WEIGHT,
+            format!(
+                "navigation links in several languages, as machine translation leaves them: {m}"
+            ),
         ));
     }
     out
@@ -626,6 +786,67 @@ mod tests {
             signals(&t[..i], &t[..i]);
             signals(&t[i..], &t[i..]);
         }
+    }
+
+    fn menu(labels: &[&str]) -> String {
+        let mut s = String::from(r#"<html lang="fr-FR"><body><header><nav>"#);
+        for (i, l) in labels.iter().enumerate() {
+            s.push_str(&format!(r#"<a href="/p{i}">{l}</a>"#));
+        }
+        s.push_str("</nav></header></body></html>");
+        s
+    }
+
+    #[test]
+    fn menu_in_mixed_languages() {
+        // eclairageoutillage.com, December 2026
+        let h = menu(&[
+            "Hogar",
+            "Tous les produits",
+            "Accueil",
+            "Promotions",
+            "Se connecter",
+            "Panier 0",
+            "2 807",
+        ]);
+        assert_eq!(
+            mixed_menu(&h).as_deref(),
+            Some("es: Hogar; fr: Tous les produits, Accueil, Se connecter")
+        );
+        let s = signals(&h, "");
+        assert_eq!(
+            (s[0].name.as_str(), s[0].weight),
+            ("menu_mixed_languages", MIXED_MENU_WEIGHT)
+        );
+        // biohy.fr: German among French links, counts and case aside
+        assert!(mixed_menu(&menu(&["Panier (0)", "ÜBER UNS"])).is_some());
+        assert_eq!(menu_language("Panier: 0"), Some("fr"));
+        assert_eq!(menu_language("Envío"), Some("es"));
+    }
+
+    #[test]
+    fn menu_in_one_language_and_english() {
+        // tomarcreation.com: language names, English product names, French navigation
+        let h = menu(&[
+            "Slovenčina",
+            "Français",
+            "English",
+            "Connexion",
+            "Slides",
+            "Boots",
+            "Loafers",
+            "Panier: 0",
+            "Contactez-nous",
+            "Accueil",
+        ]);
+        assert_eq!(mixed_menu(&h), None);
+        // a French shop keeping its menu in English
+        assert_eq!(
+            mixed_menu(&menu(&["Home", "Shop", "Panier", "Mon compte"])),
+            None
+        );
+        // a word inside a longer label is not a menu word
+        assert_eq!(mixed_menu(&menu(&["Accueil", "Hogar y jardín"])), None);
     }
 
     #[test]
