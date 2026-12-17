@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/Aarklendoia/shopguard/compare/worker-v0.12.0...worker-v0.12.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **worker:** bump rustls to 0.23.48 and serde to 1.0.230 ([#101](https://github.com/Aarklendoia/shopguard/issues/101)) ([30525a0](https://github.com/Aarklendoia/shopguard/commit/30525a02ad6b359b28b8c7f3a5c000d84979519d))
+* **worker:** bump the rust group across 1 directory with 2 updates ([#103](https://github.com/Aarklendoia/shopguard/issues/103)) ([2242463](https://github.com/Aarklendoia/shopguard/commit/224246334b4576d7bdb880475da21e9de4ca7be1))
+
 ## [0.12.0](https://github.com/Aarklendoia/shopguard/compare/worker-v0.11.3...worker-v0.12.0) (2026-12-08)
 
 
