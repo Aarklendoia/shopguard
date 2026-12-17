@@ -81,6 +81,11 @@ pub fn roots() -> Arc<rustls::RootCertStore> {
     })
 }
 
+/// The *ring* provider. rustls 0.23.48 deprecated it because it has no
+/// post-quantum key exchange; aws-lc-rs has one but brings a C build into
+/// the static musl cross-builds.
+// TODO: move to aws-lc-rs once its build is checked on both musl targets.
+#[allow(deprecated)]
 pub fn crypto() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
