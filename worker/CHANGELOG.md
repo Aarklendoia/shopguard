@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/Aarklendoia/shopguard/compare/worker-v0.12.1...worker-v0.12.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **worker:** bump the rust group in /worker with 5 updates ([#104](https://github.com/Aarklendoia/shopguard/issues/104)) ([24c0938](https://github.com/Aarklendoia/shopguard/commit/24c09387646c363706e0a0e931e0ae657dff3b0b))
+
 ## [0.12.1](https://github.com/Aarklendoia/shopguard/compare/worker-v0.12.0...worker-v0.12.1) (2026-12-17)
 
 
